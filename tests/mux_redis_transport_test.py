@@ -55,7 +55,14 @@ def test_local_connector_preserves_database_and_namespace(database, namespace, p
 
 def test_missing_runtime_policy_preserves_legacy_without_database_lookup(tmp_path, monkeypatch):
     monkeypatch.setattr(redis_protection, 'REDIS_ENDPOINT_POLICY', tmp_path / 'missing.json')
-    assert not redis_protection.redis_socket_is_protected('APPL_DB', 'asic0')
+    assert not redis_transport.redis_socket_is_protected('APPL_DB', 'asic0')
+
+
+@pytest.mark.parametrize('error', [PermissionError, OSError])
+def test_runtime_policy_read_error_preserves_legacy(monkeypatch, error):
+    policy = SimpleNamespace(read_text=Mock(side_effect=error))
+    monkeypatch.setattr(redis_protection, 'REDIS_ENDPOINT_POLICY', policy)
+    assert not redis_transport.redis_socket_is_protected('APPL_DB', 'asic0')
 
 
 def test_runtime_policy_selects_only_the_matching_namespace_socket(tmp_path, monkeypatch):
@@ -67,8 +74,8 @@ def test_runtime_policy_selects_only_the_matching_namespace_socket(tmp_path, mon
     load_config = Mock()
     monkeypatch.setitem(sys.modules, 'swsscommon.swsscommon', SimpleNamespace(SonicDBConfig=config))
     monkeypatch.setitem(sys.modules, 'utilities_common.general', SimpleNamespace(load_db_config=load_config))
-    assert redis_protection.redis_socket_is_protected('APPL_DB', 'asic0')
-    assert not redis_protection.redis_socket_is_protected('APPL_DB', 'asic1')
+    assert redis_transport.redis_socket_is_protected('APPL_DB', 'asic0')
+    assert not redis_transport.redis_socket_is_protected('APPL_DB', 'asic1')
     assert load_config.call_count == 2
 
 
@@ -78,7 +85,7 @@ def test_invalid_runtime_policy_is_an_error(tmp_path, monkeypatch, payload):
     policy.write_text(payload)
     monkeypatch.setattr(redis_protection, 'REDIS_ENDPOINT_POLICY', policy)
     with pytest.raises(ValueError):
-        redis_protection.redis_socket_is_protected('APPL_DB', 'asic0')
+        redis_transport.redis_socket_is_protected('APPL_DB', 'asic0')
 
 
 def test_front_end_discovery_uses_config_db_transport_per_namespace(tmp_path, monkeypatch):
