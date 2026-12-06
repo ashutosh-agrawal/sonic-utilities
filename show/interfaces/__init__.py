@@ -73,7 +73,7 @@ def try_convert_interfacename_from_alias(ctx, interfacename, ignore_missing=Fals
                 return None
             ctx.fail("cannot find interface name for alias {}".format(alias))
     elif check_db:
-        port_dict = multi_asic.get_port_table(namespace=None)
+        port_dict = multi_asic.get_port_table(namespace=None, use_tcp=not cli_uses_unix_socket())
         if not port_dict or interfacename not in port_dict:
             ctx.fail("interface {} does not exist".format(interfacename))
 
@@ -255,7 +255,7 @@ def _get_local_supervisor_name():
     except Exception:
         pass
 
-    hostname = device_info.get_hostname()
+    hostname = device_info.get_hostname(use_tcp=not cli_uses_unix_socket())
     match = re.search(r'(?:^|[-_])(?:rp|supervisor)(\d*)$', hostname, re.IGNORECASE)
     return f"SUPERVISOR{match.group(1) or '0'}" if match else 'SUPERVISOR0'
 
